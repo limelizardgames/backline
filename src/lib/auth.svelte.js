@@ -16,10 +16,15 @@ export function startAuth() {
 		auth.ready = true;
 		return;
 	}
-	supabase.auth.getSession().then(({ data }) => {
-		auth.user = data.session?.user ?? null;
-		auth.ready = true;
-	});
+	supabase.auth
+		.getSession()
+		.then(({ data }) => {
+			auth.user = data.session?.user ?? null;
+		})
+		.catch((e) => console.error('[Backline] sign-in check failed', e))
+		.finally(() => {
+			auth.ready = true;
+		});
 	supabase.auth.onAuthStateChange((_event, session) => {
 		auth.user = session?.user ?? null;
 		auth.ready = true;

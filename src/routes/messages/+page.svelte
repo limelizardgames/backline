@@ -1,4 +1,5 @@
 <script>
+	import { friendlyError } from '#lib/errors.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -45,13 +46,25 @@
 
 	/** @param {string} uid */
 	async function load(uid) {
+		error = '';
+		try {
+			await loadData(uid);
+		} catch (e) {
+			error = friendlyError(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	/** @param {string} uid */
+	async function loadData(uid) {
 		const { data, error: err } = await supabase
 			.from('messages')
 			.select('*')
 			.or(`sender_id.eq.${uid},recipient_id.eq.${uid}`)
 			.order('created_at', { ascending: true })
 			.limit(1000);
-		if (err) error = err.message;
+		if (err) error = friendlyError(err);
 		all = data ?? [];
 		await fetchNames(all.flatMap((m) => [m.sender_id, m.recipient_id]).concat(withId ? [withId] : []));
 		loading = false;

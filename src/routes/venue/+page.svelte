@@ -1,4 +1,5 @@
 <script>
+	import { friendlyError } from '#lib/errors.js';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { supabase, configured } from '#lib/supabase.js';
@@ -21,13 +22,25 @@
 
 	/** @param {string} vid */
 	async function load(vid) {
+		error = '';
+		try {
+			await loadData(vid);
+		} catch (e) {
+			error = friendlyError(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	/** @param {string} vid */
+	async function loadData(vid) {
 		loading = true;
 		const [lk, res] = await Promise.all([
 			loadLookups(),
 			supabase.from('venues').select('*, venue_genres(genre_id)').eq('id', vid).maybeSingle()
 		]);
 		genreName = new Map(lk.genres.map((g) => [g.id, g.name]));
-		if (res.error) error = res.error.message;
+		if (res.error) error = friendlyError(res.error);
 		v = res.data;
 		loading = false;
 	}

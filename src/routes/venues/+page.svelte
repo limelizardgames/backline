@@ -1,4 +1,5 @@
 <script>
+	import { friendlyError } from '#lib/errors.js';
 	import { resolve } from '$app/paths';
 	import { supabase, configured } from '#lib/supabase.js';
 	import { auth } from '#lib/auth.svelte.js';
@@ -29,6 +30,18 @@
 
 	/** @param {string | null} uid */
 	async function load(uid) {
+		error = '';
+		try {
+			await loadData(uid);
+		} catch (e) {
+			error = friendlyError(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	/** @param {string | null} uid */
+	async function loadData(uid) {
 		loading = true;
 		const [lk, res] = await Promise.all([
 			loadLookups(),
@@ -36,11 +49,11 @@
 		]);
 		genres = lk.genres;
 		genreName = new Map(lk.genres.map((g) => [g.id, g.name]));
-		if (res.error) error = res.error.message;
+		if (res.error) error = friendlyError(res.error);
 		venues = res.data ?? [];
 		if (uid) {
 			const m = await supabase.rpc('match_venues', { p_profile: uid });
-			if (m.error) error = m.error.message;
+			if (m.error) error = friendlyError(m.error);
 			else {
 				matches = new Map(m.data.map((/** @type {any} */ r) => [r.venue_id, r]));
 				if (matches.size) mode = 'match';

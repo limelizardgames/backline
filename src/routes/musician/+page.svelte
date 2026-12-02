@@ -1,4 +1,5 @@
 <script>
+	import { friendlyError } from '#lib/errors.js';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { supabase, configured } from '#lib/supabase.js';
@@ -26,6 +27,18 @@
 
 	/** @param {string} pid */
 	async function load(pid) {
+		error = '';
+		try {
+			await loadData(pid);
+		} catch (e) {
+			error = friendlyError(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	/** @param {string} pid */
+	async function loadData(pid) {
 		loading = true;
 		const [lk, res] = await Promise.all([
 			loadLookups(),
@@ -37,7 +50,7 @@
 		]);
 		instrumentName = new Map(lk.instruments.map((i) => [i.id, i.name]));
 		genreName = new Map(lk.genres.map((g) => [g.id, g.name]));
-		if (res.error) error = res.error.message;
+		if (res.error) error = friendlyError(res.error);
 		p = res.data;
 		loading = false;
 	}

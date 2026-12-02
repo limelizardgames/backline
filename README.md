@@ -18,12 +18,12 @@ Built with SvelteKit (static build for GitHub Pages) and Supabase (database, sig
 ## Set up Supabase (one time)
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0002_seed.sql`.
+2. Open **SQL Editor** and run `supabase/migrations/0001_init.sql`, then `0002_seed.sql`, then `0003_grants.sql`.
    The seed adds genres, instruments and 8 **sample** DFW venues (fictional, marked "Sample").
 3. **Authentication > URL Configuration**: set the Site URL to where the app is hosted
    (for example `https://limelizardgames.github.io/backline/`) and add `http://localhost:5173/**` as a redirect URL for local work.
 4. Optional: **Authentication > Providers > Google** to turn on Google sign-in.
-5. Copy the project URL and anon key from **Project Settings > API**.
+5. Copy the project URL and the **publishable (anon)** key from **Project Settings > API Keys**. Never use the secret key; the build refuses it.
 
 ## Run it locally
 

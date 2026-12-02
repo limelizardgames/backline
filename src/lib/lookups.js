@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { withTimeout } from './errors.js';
 
 /** @typedef {{ id: number, name: string, parent_id: number | null }} Genre */
 /** @typedef {{ id: number, name: string }} Instrument */
@@ -8,14 +9,18 @@ let cache = null;
 
 /** Genres and instruments rarely change, so load them once per visit. */
 export function loadLookups() {
-	cache ??= Promise.all([
-		supabase.from('genres').select('id, name, parent_id').order('name'),
-		supabase.from('instruments').select('id, name').order('name')
-	]).then(([g, i]) => {
+	cache ??= withTimeout(
+		Promise.all([
+			supabase.from('genres').select('id, name, parent_id').order('name'),
+			supabase.from('instruments').select('id, name').order('name')
+		])
+	).then(([g, i]) => {
 		if (g.error) throw g.error;
 		if (i.error) throw i.error;
 		return { genres: g.data, instruments: i.data };
 	});
+	// Don't keep a failed load around; try again next time.
+	cache.catch(() => (cache = null));
 	return cache;
 }
 

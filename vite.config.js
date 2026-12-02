@@ -2,6 +2,22 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
+// Stop the build if a secret Supabase key was pasted where the public one belongs.
+// Secret keys must never ship to the browser; anyone could read them.
+const key = process.env.VITE_SUPABASE_ANON_KEY ?? '';
+const jwtRole = (() => {
+	try {
+		return JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role;
+	} catch {
+		return null;
+	}
+})();
+if (key.startsWith('sb_secret_') || jwtRole === 'service_role') {
+	throw new Error(
+		'SUPABASE_ANON_KEY is a SECRET key. Use the publishable (sb_publishable_...) or anon key from Supabase > Project Settings > API Keys, and rotate the secret key.'
+	);
+}
+
 export default defineConfig({
 	plugins: [
 		sveltekit({

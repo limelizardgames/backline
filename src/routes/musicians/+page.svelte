@@ -1,4 +1,5 @@
 <script>
+	import { friendlyError } from '#lib/errors.js';
 	import { supabase, configured } from '#lib/supabase.js';
 	import { loadLookups, SKILL_LABELS } from '#lib/lookups.js';
 	import { CITIES, cityCoords } from '#lib/places.js';
@@ -27,11 +28,16 @@
 	const genreName = $derived(new Map(genres.map((g) => [g.id, g.name])));
 
 	if (configured)
-		loadLookups().then((lk) => {
-			genres = lk.genres;
-			instruments = lk.instruments;
-			search();
-		});
+		loadLookups()
+			.then((lk) => {
+				genres = lk.genres;
+				instruments = lk.instruments;
+				search();
+			})
+			.catch((e) => {
+				error = friendlyError(e);
+				loading = false;
+			});
 
 	async function search() {
 		loading = true;
@@ -46,7 +52,7 @@
 			p_min_skill: minSkill
 		});
 		if (err) {
-			error = err.message;
+			error = friendlyError(err);
 			loading = false;
 			return;
 		}
@@ -60,7 +66,7 @@
 			.from('profiles')
 			.select('id, display_name, city, looking_for, profile_genres(genre_id), profile_instruments(instrument_id, skill)')
 			.in('id', ids);
-		if (err2) error = err2.message;
+		if (err2) error = friendlyError(err2);
 		const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
 		results = hits
 			.filter((/** @type {any} */ h) => byId.has(h.profile_id))

@@ -1,4 +1,5 @@
 <script>
+	import { friendlyError } from '#lib/errors.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { supabase } from '#lib/supabase.js';
@@ -45,6 +46,18 @@
 
 	/** @param {string} id */
 	async function load(id) {
+		error = '';
+		try {
+			await loadData(id);
+		} catch (e) {
+			error = friendlyError(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	/** @param {string} id */
+	async function loadData(id) {
 		try {
 			const lk = await loadLookups();
 			genres = lk.genres;
@@ -63,7 +76,7 @@
 			plays = data.profile_instruments;
 			links = data.media_links ?? [];
 		} catch (/** @type {any} */ e) {
-			error = e.message;
+			error = friendlyError(e);
 		}
 		loading = false;
 	}
@@ -117,7 +130,7 @@
 			}
 			saved = true;
 		} catch (/** @type {any} */ e) {
-			error = e.message;
+			error = friendlyError(e);
 		}
 		saving = false;
 	}
