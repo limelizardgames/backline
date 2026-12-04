@@ -30,6 +30,8 @@
 	let newLink = $state('');
 	let addInstrument = $state('');
 
+	/** @type {{ id: string, name: string }[]} */
+	let managed = $state([]);
 	let loading = $state(true);
 	let saving = $state(false);
 	let saved = $state(false);
@@ -75,6 +77,8 @@
 			genreIds = data.profile_genres.map((/** @type {any} */ g) => g.genre_id);
 			plays = data.profile_instruments;
 			links = data.media_links ?? [];
+			const mv = await supabase.from('venues').select('id, name').eq('claimed_by', id);
+			managed = mv.data ?? [];
 		} catch (/** @type {any} */ e) {
 			error = friendlyError(e);
 		}
@@ -144,6 +148,13 @@
 		<a class="btn" href={resolve(`musician/?id=${auth.user.id}`)}>View public profile</a>
 	{/if}
 </div>
+
+{#if managed.length}
+	<div class="notice managed">
+		<strong>Venues you manage:</strong>
+		{#each managed as m (m.id)}<a href={resolve(`venue/manage/?id=${m.id}`)}>{m.name}</a>{/each}
+	</div>
+{/if}
 
 {#if loading}
 	<p class="muted">Loading…</p>
@@ -261,6 +272,12 @@
 {/if}
 
 <style>
+	.managed {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		max-width: 760px;
+	}
 	.head {
 		display: flex;
 		justify-content: space-between;

@@ -14,7 +14,8 @@
 
 	const links = [
 		{ href: resolve('/musicians'), label: 'Musicians' },
-		{ href: resolve('/venues'), label: 'Venues' }
+		{ href: resolve('/venues'), label: 'Venues' },
+		{ href: resolve('/gigs'), label: 'Gigs' }
 	];
 
 	/** @param {string} href */

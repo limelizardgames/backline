@@ -6,12 +6,16 @@
 	import { loadLookups } from '#lib/lookups.js';
 	import { CITIES } from '#lib/places.js';
 	import AdSlot from '#lib/components/AdSlot.svelte';
+	import Stars from '#lib/components/Stars.svelte';
+	import { isFeatured } from '#lib/gigs.js';
 
 	/** @type {any[]} */
 	let venues = $state([]);
 	/** @type {Map<string, { score: number, reasons: string[], distance_mi: number | null }>} */
 	let matches = $state(new Map());
 	let genreName = $state(new Map());
+	/** @type {Map<string, any>} */
+	let ratings = $state(new Map());
 	/** @type {import('#lib/lookups.js').Genre[]} */
 	let genres = $state([]);
 	let loading = $state(true);
@@ -43,14 +47,16 @@
 	/** @param {string | null} uid */
 	async function loadData(uid) {
 		loading = true;
-		const [lk, res] = await Promise.all([
+		const [lk, res, rt] = await Promise.all([
 			loadLookups(),
-			supabase.from('venues').select('*, venue_genres(genre_id)').order('name')
+			supabase.from('venues').select('*, venue_genres(genre_id)').order('name'),
+			supabase.from('venue_ratings').select('venue_id, overall, review_count')
 		]);
 		genres = lk.genres;
 		genreName = new Map(lk.genres.map((g) => [g.id, g.name]));
 		if (res.error) error = friendlyError(res.error);
 		venues = res.data ?? [];
+		ratings = new Map((rt.data ?? []).map((r) => [r.venue_id, r]));
 		if (uid) {
 			const m = await supabase.rpc('match_venues', { p_profile: uid });
 			if (m.error) error = friendlyError(m.error);
@@ -81,6 +87,7 @@
 			list = list.filter((v) => matches.has(v.id));
 			list.sort((a, b) => (matches.get(b.id)?.score ?? 0) - (matches.get(a.id)?.score ?? 0));
 		}
+		if (mode === 'all') list = [...list.filter(isFeatured), ...list.filter((v) => !isFeatured(v))];
 		return list;
 	});
 </script>
@@ -132,6 +139,7 @@
 			<a class="card vcard" href={resolve(`venue/?id=${v.id}`)}>
 				<div class="top">
 					<h2>{v.name}</h2>
+					{#if isFeatured(v) && mode === 'all'}<span class="feat">Featured</span>{/if}
 					{#if mode === 'match' && m}<span class="score" title="Fit score">{m.score}</span>{/if}
 				</div>
 				<p class="muted small">
@@ -143,7 +151,11 @@
 				<ul class="chips">
 					{#each v.venue_genres.slice(0, 5) as g (g.genre_id)}<li class="chip">{genreName.get(g.genre_id)}</li>{/each}
 				</ul>
-				{#if v.is_sample}<span class="sample small">Sample listing</span>{/if}
+				{#if ratings.get(v.id)}
+					<p class="small"><Stars value={ratings.get(v.id).overall} /> <span class="muted">({ratings.get(v.id).review_count})</span></p>
+				{/if}
+				{#if v.is_sample}<span class="sample small">Sample listing</span>
+				{:else if !v.details_verified}<span class="sample small">Details not yet confirmed by the venue</span>{/if}
 			</a>
 		{/each}
 	</div>
@@ -231,6 +243,14 @@
 	}
 	.vcard .why {
 		color: var(--text);
+	}
+	.feat {
+		flex: none;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: var(--accent-soft);
+		font-size: 0.75rem;
+		font-weight: 700;
 	}
 	.sample {
 		color: var(--muted);
